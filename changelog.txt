@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.9.17
+Date: 2026-12-05
+  Optimizations:
+    - Collect the data-port recipe categories into a set.
+    - Remove an unused deep copy of data in the data stage.
+---------------------------------------------------------------------------------------------------
 Version: 2.9.16
 Date: 2026-11-22
   Bugfixes:
