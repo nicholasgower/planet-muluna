@@ -232,8 +232,6 @@ if not mods["Moshine"] or true then
 
 end
 
-local data_pump = table.deepcopy(data)
-
 local big_rocket_silo = table.deepcopy(data.raw["item"]["rocket-silo"])
 rro.deep_replace(big_rocket_silo,"rocket-silo","muluna-big-rocket-silo")
 big_rocket_silo.place_result="muluna-big-rocket-silo"

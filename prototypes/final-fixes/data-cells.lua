@@ -117,21 +117,24 @@ end
 ---tables after Muluna's data-final-fixes. Such a mod can call this again after
 ---its own changes to restore the indexes.
 function Muluna.data_fluids.apply_recipe_fluidbox_indexes()
-    local machine_categories = {}
+    -- The union of the categories of all machines with a data port, built once
+    -- per call: comparing each recipe with each machine is slow in large packs.
+    local data_port_categories = {}
     for _,machine in pairs(data.raw["assembling-machine"]) do
         if rro.contains(machine.crafting_categories, "crafting-with-fluid-and-data") then
-            machine_categories[#machine_categories + 1] = machine.crafting_categories
+            for _,category in pairs(machine.crafting_categories) do
+                data_port_categories[category] = true
+            end
         end
     end
 
     local function craftable_in_data_port_machine(recipe)
-        local categories = recipe.categories or {"crafting"}
-        for _,categories_available in pairs(machine_categories) do
-            -- Recipe categories are alternatives: a machine can craft the
-            -- recipe when it has any one of them. Recipes often add extra
-            -- machine categories (for example electric-engine-unit has
-            -- mechanics and maraxsis-hydro-plant alongside crafting-with-fluid).
-            if rro.contains_any(categories_available, categories) then
+        -- Recipe categories are alternatives: a machine can craft the recipe
+        -- when it has any one of them. Recipes often add extra machine
+        -- categories (for example electric-engine-unit has mechanics and
+        -- maraxsis-hydro-plant alongside crafting-with-fluid).
+        for _,category in pairs(recipe.categories or {"crafting"}) do
+            if data_port_categories[category] then
                 return true
             end
         end
