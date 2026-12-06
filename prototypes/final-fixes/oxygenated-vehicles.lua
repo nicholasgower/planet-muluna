@@ -1,6 +1,20 @@
 local surface_property_lib = require("__PlanetsLib__.lib.surface-property-lib")
 local categories = {"car","spider-vehicle","locomotive"}
 
+-- PlanetsLib 2.5.4's data-stage fits_surface_conditions falls back to
+-- `data.raw.surface_property`, but surface properties live in
+-- `data.raw["surface-property"]`. When a vehicle's condition names a property
+-- that Muluna does not set on its planet (for example a property added by
+-- another planet mod), that nil fallback crashes the data stage (issue #542).
+-- Resolve Muluna's properties against every defined default so the helper does
+-- not need its broken fallback.
+local muluna_surface = {surface_properties = {}}
+local muluna_surface_properties = data.raw.planet["muluna"].surface_properties or {}
+for property_name, property in pairs(data.raw["surface-property"]) do
+    muluna_surface.surface_properties[property_name] =
+        muluna_surface_properties[property_name] or property.default_value
+end
+
 local new_nuclear_fuel_category = "muluna-nuclear-chemical-fuel"
 
 data.raw["item"]["rocket-fuel"].muluna_oxygenated_fuel = true
@@ -28,7 +42,7 @@ for _,category in pairs(categories) do
     end
     for _,vehicle in pairs(data.raw[category]) do
         if (not vehicle.PlanetsLib_do_not_generate_variants) and 
-        (not vehicle.surface_conditions or surface_property_lib.fits_surface_conditions(vehicle,"muluna")) and 
+        (not vehicle.surface_conditions or surface_property_lib.fits_surface_conditions(vehicle,muluna_surface)) and
         vehicle.energy_source.type == "burner" and 
         vehicle.energy_source.fuel_categories and Muluna.rro.contains_any(vehicle.energy_source.fuel_categories,{"chemical","kr-vehicle-fuel"}) then
             local new_energy_source = table.deepcopy(vehicle.energy_source)
