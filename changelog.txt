@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.9.18
+Date: 2026-12-06
+  Bugfixes:
+    - Vehicles with surface conditions missing from Muluna no longer crash the data stage. https://github.com/nicholasgower/planet-muluna/issues/542
+---------------------------------------------------------------------------------------------------
 Version: 2.9.17
 Date: 2026-12-05
   Optimizations:
