@@ -6,6 +6,7 @@
 return {
   data = {
     "data_cells_setup",
+    "oxygenated_vehicles_setup",
   },
   data_updates = {
     "science_discovery_setup",
@@ -23,6 +24,7 @@ return {
     "ground_diggers",
     "greenhouse_seedless",
     "recycling",
+    "oxygenated_vehicles",
     "cargo_drops",
     "api_helpers",
     "muluna_tiles",
