@@ -14,6 +14,13 @@ remote.add_interface("muluna_funit", {
     return storage
   end,
 
+  -- Sets a technology level the way the existing_save migration grants one.
+  set_technology_level = function(force_name, technology_name, level)
+    local technology = game.forces[force_name].technologies[technology_name]
+    technology.level = level
+    return technology.level
+  end,
+
   get_constants = function()
     return prototypes.mod_data["muluna-constants"].data
   end,
