@@ -97,6 +97,8 @@ link_zip "space-exploration-graphics" 'space-exploration-graphics_*.zip'
 link_zip "space-exploration-graphics-4" 'space-exploration-graphics-4_*.zip'
 link_zip "space-exploration-graphics-5" 'space-exploration-graphics-5_*.zip'
 link_zip "alien-biomes-graphics" 'alien-biomes-graphics_*.zip'
+link_zip "tile-upgrade-planner-muluna" 'tile-upgrade-planner-muluna_*.zip'
+link_zip "enhanced-shadows" 'enhanced-shadows_*.zip'
 
 # Krastorio 2 Spaced Out and the dependencies it needs. Keep this list in sync
 # with .github/funit/download_mods.py's MODSETS table and with K2SO's info.json.
@@ -186,6 +188,8 @@ MOD_NAMES=(
   space-exploration-graphics-4
   space-exploration-graphics-5
   alien-biomes-graphics
+  tile-upgrade-planner-muluna
+  enhanced-shadows
 )
 if [[ "$FUNIT_MODSET" == "aai" ]]; then
   MOD_NAMES+=(aai-industry)
