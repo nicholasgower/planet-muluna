@@ -43,7 +43,8 @@ for _,force in pairs(game.forces) do
             --force.technologies["interstellar-science-pack"].researched = true
             force.technologies["advanced-space-science-pack"].researched = true
             force.technologies["thruster-fuel-productivity"].researched = true
-            force.technologies["thruster-fuel-productivity"].level = 6
+            -- Another mod can cap this infinite technology below level 6.
+            Muluna.set_technology_level(force.technologies["thruster-fuel-productivity"], 6)
         end
 
         
