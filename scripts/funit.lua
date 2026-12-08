@@ -14,6 +14,10 @@ remote.add_interface("muluna_funit", {
     return storage
   end,
 
+  set_technology_level = function(force_name, technology_name, level)
+    return Muluna.set_technology_level(game.forces[force_name].technologies[technology_name], level)
+  end,
+
   get_constants = function()
     return prototypes.mod_data["muluna-constants"].data
   end,

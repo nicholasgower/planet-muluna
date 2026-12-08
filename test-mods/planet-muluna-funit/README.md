@@ -109,7 +109,7 @@ paths are only reachable by a player (or are otherwise awkward in a headless
 scenario), so `scripts/funit.lua` exposes a `muluna_funit` remote interface **only
 when the `funit` mod is active**:
 
-- `get_storage`, `get_constants`
+- `get_storage`, `get_constants`, `set_technology_level`
 - `get_telescope_data`, `update_telescope`, `get_telescope_signals`
 - `get_telescope_combinator_stats`, `set_telescope_asteroid_signals`
 - `get_telescope_probability`, `get_telescope_min_pollution`,
