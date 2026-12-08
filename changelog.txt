@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.9.19
+Date: 2026-12-08
+  Bugfixes:
+    - Clamp the thruster fuel productivity level that the existing-save migration grants to the max_level of the technology.
+---------------------------------------------------------------------------------------------------
 Version: 2.9.18
 Date: 2026-12-06
   Bugfixes:
