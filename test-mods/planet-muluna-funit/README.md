@@ -74,7 +74,9 @@ latest experimental release. To reproduce either leg locally, point `FACTORIO_BI
 - The `funit` mod.
 - The same dependencies as the development environment: `PlanetsLib`,
   `muluna-graphics`, `flib`, `bplib`, `rigor-module`, `item-request-proxy-events`,
-  `module-category-defaults`, and the space-exploration/alien-biomes graphics mods.
+  `module-category-defaults`, `tile-upgrade-planner-muluna`, `enhanced-shadows`,
+  and the space-exploration/alien-biomes graphics mods. These are the required
+  and recommended dependencies that CI downloads for the vanilla mod set.
 - `factorio` must be able to bind `FACTORIO_PORT` (or set another port).
 
 The scenario is started with:
