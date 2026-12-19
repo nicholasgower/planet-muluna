@@ -150,6 +150,38 @@ runner.test("telescope GUI builds its goto button", function()
   end
 end)
 
+runner.test("opening an entity GUI with an existing Muluna frame does not crash", function()
+  -- Regression: #548. A second on_gui_opened without an intervening
+  -- on_gui_closed left the old muluna-entity-gui frame in place and adding the
+  -- replacement frame crashed with a duplicate GUI element name.
+  clean_areas()
+  local telescope, recipe, was_enabled = build_telescope()
+  local ok, err = pcall(function()
+    local first = helpers.funit_call("build_entity_gui", telescope, telescope)
+    runner.assert(first.ok, "first telescope GUI build crashed: " .. tostring(first.error))
+    runner.assert(find_element(first, "muluna-entity-gui") ~= nil, "first build did not create the frame")
+
+    local second = helpers.funit_call("build_entity_gui", telescope, telescope, true)
+    runner.assert(
+      second.ok,
+      "opening an entity GUI with an existing Muluna frame crashed (#548): " .. tostring(second.error)
+    )
+    runner.assert(find_element(second, "muluna-entity-gui") ~= nil, "second build did not recreate the frame")
+    runner.assert(
+      find_element(second, "muluna-goto-button-telescope-unit") ~= nil,
+      "second build did not recreate the telescope goto button"
+    )
+  end)
+  destroy_entity(telescope)
+  if recipe.valid then
+    recipe.enabled = was_enabled
+  end
+  clean_areas()
+  if not ok then
+    error(err, 0)
+  end
+end)
+
 runner.test("telescope goto click with no opened entity does not crash", function()
   -- Regression: #408. The click handler indexed player.opened unconditionally.
   local result = helpers.funit_call("handle_gui_click", "muluna-goto-button-telescope-unit", nil)
