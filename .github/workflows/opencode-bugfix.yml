@@ -96,7 +96,13 @@ jobs:
       - name: Verify the OpenCode agent
         run: |
           set -euo pipefail
-          opencode agent list | grep -q '^issue-bugfix (primary)'
+          # OpenCode V2 replaced `agent list` with `debug agents`, which emits JSON.
+          opencode debug agents | python3 -c '
+          import json, sys
+          agents = json.load(sys.stdin)
+          if not any(a.get("id") == "issue-bugfix" and a.get("mode") == "primary" and not a.get("hidden") for a in agents):
+              sys.exit("missing primary issue-bugfix agent")
+          '
 
       - name: Configure git identity
         run: |
@@ -156,8 +162,9 @@ jobs:
           # Run the agent directly. The OpenCode GitHub action currently falls
           # back to the build agent, whose permission prompts cannot be answered
           # in a headless runner. --auto approves any remaining asks while the
-          # agent's explicit deny rules still apply.
-          opencode run --agent issue-bugfix --model "$MODEL" --auto "$PROMPT"
+          # agent's explicit deny rules still apply. --standalone uses a private
+          # server so CI is independent of the shared background service.
+          opencode run --standalone --agent issue-bugfix --model "$MODEL" --auto "$PROMPT"
 
       # Safety net: if the agent committed a fix but did not push it or open a
       # pull request (for example the push failed), preserve the work. Test-only

@@ -165,7 +165,13 @@ jobs:
         if: ${{ env.TRIAGE_ACTION == 'investigate' && env.TRIAGE_MODE == 'fix' }}
         run: |
           set -euo pipefail
-          opencode agent list | grep -q '^ci-triage (primary)'
+          # OpenCode V2 replaced `agent list` with `debug agents`, which emits JSON.
+          opencode debug agents | python3 -c '
+          import json, sys
+          agents = json.load(sys.stdin)
+          if not any(a.get("id") == "ci-triage" and a.get("mode") == "primary" and not a.get("hidden") for a in agents):
+              sys.exit("missing primary ci-triage agent")
+          '
 
       - name: Configure git identity
         if: ${{ env.TRIAGE_ACTION == 'investigate' && env.TRIAGE_MODE == 'fix' }}
@@ -244,7 +250,7 @@ jobs:
             leave the worktree clean and report what you found instead.
         run: |
           set -euo pipefail
-          opencode run --agent ci-triage --model "$MODEL" --auto "$PROMPT"
+          opencode run --standalone --agent ci-triage --model "$MODEL" --auto "$PROMPT"
 
       # Safety net: if the agent committed a fix but did not push it or open a
       # pull request, preserve the work instead of losing it with the runner.
