@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.9.21
+Date: 2026-12-19
+  Bugfixes:
+    - Allow Space Crushers to be placed on Muluna. https://github.com/nicholasgower/planet-muluna/issues/532
+---------------------------------------------------------------------------------------------------
 Version: 2.9.20
 Date: 2026-12-19
   Bugfixes:
