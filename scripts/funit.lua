@@ -9,6 +9,12 @@ local function stage()
   return Muluna.funit
 end
 
+-- The test stub keeps the last stub root in this module so a test can build
+-- the same player's GUI twice without returning function-bearing tables across
+-- the remote interface boundary.
+local last_build_entity_gui_root
+local last_build_entity_gui_state
+
 remote.add_interface("muluna_funit", {
   get_storage = function()
     return storage
@@ -274,26 +280,76 @@ remote.add_interface("muluna_funit", {
   -- The headless scenario has no player, so on_gui_opened/on_gui_click cannot
   -- be raised with a real GUI. Build the frame against a stub root that records
   -- each element definition and enforces the engine's checkbox state type.
-  build_entity_gui = function(entity, selected)
-    local recorded = {}
-    local function make_element()
-      local element = { style = {} }
-      function element.add(definition)
+  build_entity_gui = function(entity, selected, reuse_root)
+    local function make_element(parent, state)
+      local children = {}
+      local element = { style = {}, children = children }
+      element.add = function(definition)
         if definition.state ~= nil and type(definition.state) ~= "boolean" then
           error("GUI checkbox state must be a boolean, got " .. type(definition.state))
         end
-        recorded[#recorded + 1] = {
+        if definition.name and children[definition.name] then
+          error("Gui element with name " .. definition.name .. " already present in the parent element.")
+        end
+        local child = make_element(element, state)
+        local entry = {
           type = definition.type,
           name = definition.name,
           state = definition.state,
         }
-        return make_element()
+        state.recorded[#state.recorded + 1] = { element = child, entry = entry }
+        state.elements[#state.elements + 1] = entry
+        if definition.name then
+          children[definition.name] = child
+          element[definition.name] = child
+        end
+        return child
+      end
+      element.destroy = function()
+        local child_names = {}
+        for child_name in pairs(children) do
+          child_names[#child_names + 1] = child_name
+        end
+        for _, child_name in pairs(child_names) do
+          children[child_name].destroy()
+        end
+        for i = #state.recorded, 1, -1 do
+          if state.recorded[i].element == element then
+            local entry = state.recorded[i].entry
+            for j = #state.elements, 1, -1 do
+              if state.elements[j] == entry then
+                table.remove(state.elements, j)
+              end
+            end
+            table.remove(state.recorded, i)
+          end
+        end
+        if parent then
+          for child_name, child in pairs(parent.children) do
+            if child == element then
+              parent.children[child_name] = nil
+              if parent[child_name] == element then
+                parent[child_name] = nil
+              end
+            end
+          end
+        end
       end
       return element
     end
-    local root = make_element()
+    local root
+    local state
+    if reuse_root and last_build_entity_gui_root then
+      root = last_build_entity_gui_root
+      state = last_build_entity_gui_state
+    else
+      state = { recorded = {}, elements = {} }
+      root = make_element(nil, state)
+      last_build_entity_gui_root = root
+      last_build_entity_gui_state = state
+    end
     local ok, err = pcall(stage().build_entity_gui, { gui = { relative = root } }, entity, selected)
-    return { ok = ok, error = err, elements = recorded }
+    return { ok = ok, error = err, elements = state.elements }
   end,
 
   handle_gui_click = function(element_name, opened)
