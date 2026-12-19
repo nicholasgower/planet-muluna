@@ -34,6 +34,7 @@ return {
     "any_planet_start",
     "aai",
     "brevven",
+    "crushing_industry",
     "planets",
   },
 }
