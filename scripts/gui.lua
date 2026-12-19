@@ -52,6 +52,14 @@ end
 ---@param entity LuaEntity
 ---@param selected LuaEntity|nil
 local function build_entity_gui(player, entity, selected)
+    -- on_gui_opened can fire without an intervening on_gui_closed (for example
+    -- when an entity's GUI is opened again while the old relative frame is still
+    -- attached). Clear any previous frame before adding the replacement.
+    local existing_frame = player and player.gui and player.gui.relative
+        and player.gui.relative["muluna-entity-gui"]
+    if existing_frame then
+        existing_frame.destroy()
+    end
     if not (entity and rro.contains({"assembling-machine","constant-combinator","reactor","accumulator","roboport","radar"},entity.type)) then return end
     --game.print("gui opened")
     selected = selected or (player or {}).opened --The currently selected entity
