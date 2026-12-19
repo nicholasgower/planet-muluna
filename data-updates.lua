@@ -244,7 +244,8 @@ else
 
         {
             property = "gravity",
-            max = 0.1,
+            -- Space platforms have gravity 0; Muluna has gravity 2.
+            max = 2,
         }
     }
     data.raw["assembling-machine"]["crusher"].surface_conditions = muluna_restriction
