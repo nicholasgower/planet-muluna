@@ -224,7 +224,18 @@ Muluna.events.on_event(Muluna.events.events.on_built(), function(event)
                     local entity_destroyed = false
                     if event.name == defines.events.on_built_entity then
                         inventory_define = defines.inventory.character_main
-                        player.get_inventory(inventory_define).insert(stack)
+                        local inserted = player.get_inventory(inventory_define).insert(stack)
+                        if inserted == 0 then
+                            -- The inventory is full. Spill the refund at the player
+                            -- instead of silently losing the telescope.
+                            player.surface.spill_item_stack{
+                                position = player.position,
+                                stack = stack,
+                                enable_looted = true,
+                                force = player.force.index,
+                                allow_belts = false,
+                            }
+                        end
                     else
                         -- The refused entity still occupies its own position, so
                         -- it must be removed before the refund item can be placed

@@ -236,18 +236,11 @@ local function handle_invalid_nav_surface(beacon_id)
 end
 
 Muluna.events.on_event(Muluna.events.events.on_init(), function(event)
-
-    init_storage_nav_beacons()
-
-
-end)
-
-script.on_configuration_changed(function()
     if debug_mode then
         log(DT .. "initialized storage")
         log(serpent.block(storage))
     end
-    
+
     init_storage_nav_beacons()
 
     -- Satellite radars used to be accumulator prototypes. Changing the
