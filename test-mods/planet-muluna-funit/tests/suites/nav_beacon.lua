@@ -566,6 +566,93 @@ runner.test("invalid nav beacon storage with a removed navigation surface does n
   assert_snapshot(before, "recovering from invalid nav beacon storage")
 end)
 
+runner.test("configuration change rebuilds navigation beacon storage from stale references", function()
+  -- Regression for #553: the configuration-changed cleanup was registered with
+  -- script.on_configuration_changed directly, and finalize_events registers its
+  -- own on_configuration_changed handler afterwards, replacing it. After a
+  -- prototype change invalidated the saved radar references, the stale storage
+  -- survived the version update and the radar still on the platform was not
+  -- tracked again until a player entered remote view.
+  clean_areas()
+  local before = snapshot()
+  local stale_key = 999999999
+  local platform = create_platform("funit-nav-platform-config-change")
+  local replacement
+  local test_ok, test_err = pcall(function()
+    replacement = create_unregistered_platform_radar(platform)
+    runner.assert(replacement and replacement.valid, "could not create the replacement platform radar")
+    local replacement_key = replacement.unit_number
+    runner.assert(
+      helpers.storage().nav_beacons[replacement_key] == nil,
+      "the replacement radar was unexpectedly registered before the configuration change"
+    )
+
+    local probe = helpers.entity_at(
+      helpers.get_nauvis(),
+      "wooden-chest",
+      helpers.center(helpers.nauvis_area())
+    )
+    runner.assert(probe and probe.valid, "could not create the stale-reference probe entity")
+    helpers.funit_call("set_stale_nav_beacon", stale_key, probe)
+    runner.assert(
+      helpers.storage().nav_surfaces[stale_key] ~= nil,
+      "the stale nav surface marker was not stored"
+    )
+
+    local result = helpers.funit_call("probe_configuration_changed")
+    runner.assert(
+      result.ok,
+      "running the configuration-changed handlers errored (#553): " .. tostring(result.error)
+    )
+    runner.assert(result.count > 0, "no configuration-changed handlers were registered")
+
+    local after = helpers.storage()
+    runner.assert(
+      after.nav_surfaces[stale_key] == nil,
+      "the stale nav surface survived the configuration change"
+    )
+    local rebuilt = after.nav_beacons[replacement_key]
+    runner.assert(
+      rebuilt and rebuilt.valid,
+      "the configuration change did not re-register the valid radar on " .. platform.name
+    )
+    runner.assert(
+      after.nav_surfaces[replacement_key] ~= nil,
+      "the re-registered radar has no nav surface"
+    )
+    runner.assert(
+      after.beaconed_platforms[platform.index]
+        and after.beaconed_platforms[platform.index].unit_number == replacement_key,
+      "the re-registered radar is not recorded as the platform beacon"
+    )
+    runner.assert(after.has_nav_beacons == true, "has_nav_beacons is false after re-registering the radar")
+  end)
+
+  if replacement and replacement.valid then
+    pcall(function()
+      replacement.destroy({ raise_destroy = true })
+    end)
+  end
+  -- If the stale storage survived (the failing case), clear it so later tests
+  -- start from an empty storage table.
+  if helpers.storage().nav_surfaces[stale_key] ~= nil then
+    local probe = helpers.entity_at(
+      helpers.get_nauvis(),
+      "wooden-chest",
+      helpers.center(helpers.nauvis_area())
+    )
+    if probe and probe.valid then
+      helpers.funit_call("handle_invalid_nav_surface", stale_key, probe)
+    end
+  end
+  destroy_platform(platform)
+  clean_areas()
+  if not test_ok then
+    error(test_err, 0)
+  end
+  assert_snapshot(before, "recovering stale nav beacon storage on a configuration change")
+end)
+
 runner.test("destroying the lower unit number of two nav beacons leaves the other registered", function()
   -- Regression for sparse, unit-number-keyed beacon storage. Unit numbers are
   -- not sequential, so removing the lower key must not remove or invalidate

@@ -526,6 +526,97 @@ runner.test("second telescope on the same surface is refused without crashing", 
   end, "muluna-telescope-observation-nauvis")
 end)
 
+runner.test("refused second telescope is spilled when the player inventory is full", function()
+  -- Regression for #553: a player-built second telescope on a planet is refused
+  -- and refunded into the builder's main inventory. The insert() result was
+  -- ignored, so a full inventory silently lost the telescope. The refund must
+  -- be spilled at the player instead.
+  clean_areas()
+  local surface = helpers.get_nauvis()
+  local force = game.forces["player"]
+  local area = helpers.nauvis_area()
+  local center = helpers.center(area)
+  local context = {}
+
+  local tiles = {}
+  for x = area.left_top[1], area.right_bottom[1] do
+    for y = area.left_top[2], area.right_bottom[2] do
+      tiles[#tiles + 1] = { name = "landfill", position = { x = x, y = y } }
+    end
+  end
+  helpers.set_tiles(surface, tiles, { remove_colliding_entities = true })
+
+  with_telescope_recipe(function()
+    local ok, err = pcall(function()
+      local before = table_size(registered_telescopes(surface, force))
+      runner.assert(
+        before == 0,
+        "a telescope on Nauvis was left registered before the full-inventory test (count "
+          .. before
+          .. ")"
+      )
+
+      local first = helpers.entity_at(surface, TELESCOPE, center)
+      context.first = first
+      runner.assert(first and first.valid, "could not create the first telescope on Nauvis")
+      runner.assert(
+        table_size(registered_telescopes(surface, force)) == 1,
+        "the first telescope was not registered"
+      )
+
+      local second_position = { x = center.x + 10, y = center.y }
+      local refund_position = { x = center.x + 14, y = center.y + 4 }
+      local second = helpers.entity_at(surface, TELESCOPE, second_position, { raise_built = false })
+      context.second = second
+      runner.assert(second and second.valid, "could not create the unhandled second telescope")
+
+      local result = helpers.funit_call(
+        "probe_telescope_refusal_with_full_inventory",
+        second,
+        refund_position
+      )
+      runner.assert(
+        result.ok,
+        "refusing a second telescope with a full inventory errored (#553): "
+          .. tostring(result.error)
+      )
+      runner.assert(not second.valid, "the refused second telescope was not removed")
+
+      local refunds = surface.find_entities_filtered({
+        name = "item-on-ground",
+        area = {
+          left_top = { x = refund_position.x - 1, y = refund_position.y - 1 },
+          right_bottom = { x = refund_position.x + 1, y = refund_position.y + 1 },
+        },
+      })
+      local refunded_telescope = false
+      for _, refund in pairs(refunds) do
+        local stack = refund.stack
+        if stack and stack.valid_for_read and stack.name == TELESCOPE and stack.count == 1 then
+          refunded_telescope = true
+          break
+        end
+      end
+      runner.assert(
+        refunded_telescope,
+        "a refused telescope was lost instead of being spilled at the full-inventory player"
+      )
+
+      local after = registered_telescopes(surface, force)
+      runner.assert(
+        table_size(after) == 1 and after[first.unit_number] ~= nil,
+        "refusing the second telescope changed the first telescope's registration"
+      )
+    end)
+
+    destroy_entity(context.first)
+    clean_areas()
+    if not ok then
+      error(err, 0)
+    end
+  end, "muluna-telescope-observation-nauvis")
+end)
+
 runner.test("telescope ghost revives without bplib positions", function()
   -- Regression: #371. An external mod can revive a telescope ghost without
   -- raising bplib-positions, so there is no saved source direction. The build
