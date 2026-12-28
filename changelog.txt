@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.9.22
+Date: 2026-12-28
+  Bugfixes:
+    - Refund refused telescopes with full inventories and run nav beacon checks on configuration changes. https://github.com/nicholasgower/planet-muluna/issues/553
+---------------------------------------------------------------------------------------------------
 Version: 2.9.21
 Date: 2026-12-19
   Bugfixes:
