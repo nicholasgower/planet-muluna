@@ -122,7 +122,9 @@ when the `funit` mod is active**:
 - `get_nav_scan_area`, `set_nav_beacon_enabled`, `build_nav_beacon`,
   `handle_invalid_nav_surface`, `get_nav_energy_cost`, `get_nav_energy_cost_stats`,
   `reset_nav_energy_cost_cache`, `probe_nav_beacon_player`,
-  `probe_nav_beacon_controller_change`
+  `probe_nav_beacon_controller_change`, `set_stale_nav_beacon`
+- `probe_configuration_changed`, `probe_telescope_refusal_with_full_inventory`,
+  `probe_nav_beacon_player_removal`
 - `set_cheat_mode`
 - `get_walking_controller_branch`, `get_walking_step_movement`
 - `build_entity_gui`, `handle_gui_click`

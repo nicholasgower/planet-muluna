@@ -15,6 +15,32 @@ end
 local last_build_entity_gui_root
 local last_build_entity_gui_state
 
+local function make_full_inventory_player(entity, player_position)
+  local fake_inventory = {
+    insert = function(_)
+      return 0
+    end,
+  }
+  local fake_player = {
+    surface = entity.surface,
+    position = player_position or entity.position,
+    force = entity.force,
+    get_inventory = function(_)
+      return fake_inventory
+    end,
+    create_local_flying_text = function(_) end,
+  }
+  return fake_player
+end
+
+local function make_fake_game_for_player(real_game, player_index, fake_player)
+  return setmetatable({ players = { [player_index] = fake_player } }, {
+    __index = function(_, key)
+      return real_game[key]
+    end,
+  })
+end
+
 remote.add_interface("muluna_funit", {
   get_storage = function()
     return storage
@@ -162,6 +188,59 @@ remote.add_interface("muluna_funit", {
     })
     storage.nav_beacon_players = saved
     return { ok = ok, error = err }
+  end,
+
+  -- `script.get_event_handler` cannot retrieve the on_configuration_changed
+  -- callback registered by finalize_events, so run the same on_init handler
+  -- group that finalize_events wires to on_configuration_changed.
+  probe_configuration_changed = function()
+    local count = 0
+    local ok, err = pcall(function()
+      count = Muluna.events.funit_run_handlers(Muluna.events.events.on_init(), {
+        name = "on_configuration_changed",
+        tick = game.tick,
+      })
+    end)
+    return { ok = ok, error = err, count = count }
+  end,
+
+  -- Player build events with a real player cannot be raised in the headless
+  -- scenario. Invoke the registered on_built_entity handler with a stub player
+  -- whose main inventory is deliberately full, so the refusal refund path sees
+  -- insert() return 0.
+  probe_telescope_refusal_with_full_inventory = function(entity, player_position)
+    local handler = script.get_event_handler(defines.events.on_built_entity)
+    if not handler then
+      return { ok = false, error = "no on_built_entity handler is registered" }
+    end
+    local real_game = game
+    local fake_player = make_full_inventory_player(entity, player_position)
+    local fake_game = make_fake_game_for_player(real_game, 9999, fake_player)
+    local previous_game = rawget(_G, "game")
+    rawset(_G, "game", fake_game)
+    local ok, err = pcall(handler, {
+      name = defines.events.on_built_entity,
+      tick = real_game.tick,
+      player_index = 9999,
+      entity = entity,
+    })
+    rawset(_G, "game", previous_game)
+    return { ok = ok, error = err }
+  end,
+
+  -- Store an invalid beacon reference with a matching nav surface marker so a
+  -- test can simulate stale storage from an earlier prototype version without
+  -- running the recovery path.
+  set_stale_nav_beacon = function(unit_number, probe)
+    if probe and probe.valid then
+      probe.destroy({ raise_destroy = false })
+    end
+    if not storage.nav_beacons then storage.nav_beacons = {} end
+    if not storage.nav_surfaces then storage.nav_surfaces = {} end
+    storage.nav_beacons[unit_number] = probe
+    storage.nav_surfaces[unit_number] = prototypes.space_location["nauvis"]
+    storage.has_nav_beacons = true
+    return true
   end,
 
   probe_nav_beacon_player = function(surface_name, options)

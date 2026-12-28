@@ -254,4 +254,25 @@ Public.events = {
 	end
 }
 
+if script and script.active_mods and script.active_mods["funit"] then
+	---Test-only seam: run every handler registered for an event group without
+	---waiting for the engine. `script.get_event_handler` cannot retrieve the
+	---`on_init`/`on_configuration_changed` callback that `finalize_events` wires
+	---up, so a test needs this to observe what that callback would run.
+	---@param event defines.events|string
+	---@param event_data table
+	---@return integer count number of handlers invoked
+	function Public.funit_run_handlers(event, event_data)
+		local handler_list = events[tostring(event)]
+		local count = 0
+		if handler_list then
+			for _, entry in ipairs(handler_list) do
+				entry.cached_function(event_data)
+				count = count + 1
+			end
+		end
+		return count
+	end
+end
+
 return Public
