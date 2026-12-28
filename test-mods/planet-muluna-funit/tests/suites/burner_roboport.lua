@@ -29,6 +29,24 @@ local function get_roboport_config()
   error("vacuum_roboports constants are empty")
 end
 
+runner.test("burner roboport: refueler pressure is capped at 50000", function()
+  local machine = get_roboport_config()
+  local prototype = prototypes.entity[machine.refueler]
+  runner.assert(prototype ~= nil, "burner roboport refueler prototype is missing")
+
+  local pressure_condition
+  for _, condition in pairs(prototype.surface_conditions or {}) do
+    if condition.property == "pressure" then
+      pressure_condition = condition
+      break
+    end
+  end
+
+  runner.assert(pressure_condition ~= nil, "burner roboport refueler has no pressure condition")
+  runner.assert(pressure_condition.min == 3, "burner roboport refueler pressure minimum should be 3")
+  runner.assert(pressure_condition.max == 50000, "burner roboport refueler pressure maximum should be 50000")
+end)
+
 local function status_name(entity)
   local status = entity.custom_status
   return status and status.label and status.label[1] or nil

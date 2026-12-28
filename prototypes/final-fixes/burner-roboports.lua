@@ -91,6 +91,7 @@ for _,roboport in pairs(data.raw["roboport"]) do
                     {
                         property="pressure",
                         min=3,
+                        max=50000,
                     },
                 },
                 custom_tooltip_fields = {
